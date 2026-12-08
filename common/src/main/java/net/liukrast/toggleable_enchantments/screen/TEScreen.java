@@ -1,5 +1,6 @@
 package net.liukrast.toggleable_enchantments.screen;
 
+import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import net.liukrast.toggleable_enchantments.TEConstants;
 import net.liukrast.toggleable_enchantments.packet.ChangeGroupPacket;
 import net.liukrast.toggleable_enchantments.packet.ToggleEnchantmentPacket;
@@ -8,20 +9,18 @@ import net.liukrast.toggleable_enchantments.registry.RegisterDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 
 import java.awt.*;
 import java.util.*;
@@ -50,16 +49,16 @@ public class TEScreen extends Screen {
 
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int leftPos = (this.width- IMAGE_W)>>1;
         int topPos = (this.height- IMAGE_H)>>1;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, IMAGE_W, IMAGE_H, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0, IMAGE_W, IMAGE_H, 256, 256);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         int leftPos = (this.width-IMAGE_W)>>1;
         int topPos = (this.height-IMAGE_H)>>1;
         int j = 0;
@@ -75,12 +74,12 @@ public class TEScreen extends Screen {
             int group = Minecraft.getInstance().player.getMainHandItem().getOrDefault(RegisterDataComponents.ENCHANTMENT_GROUPS, ItemEnchantments.EMPTY).getLevel(holder);
             if(level <= 0) continue;
             var comp = Enchantment.getFullname(holder, level).plainCopy().withStyle(ChatFormatting.WHITE);
-            boolean hovered = mouseX >= leftPos + IMAGE_W - BUTTON_W - BUTTON_OFFSET && mouseX < leftPos + IMAGE_W - BUTTON_OFFSET && mouseY >= topPos + j*12 + TOP_OFFSET && mouseY < topPos + j*12 + 8 + TOP_OFFSET;
+            boolean hovered = graphics.mouseX() >= leftPos + IMAGE_W - BUTTON_W - BUTTON_OFFSET && graphics.mouseX() < leftPos + IMAGE_W - BUTTON_OFFSET && graphics.mouseY() >= topPos + j*12 + TOP_OFFSET && graphics.mouseY() < topPos + j*12 + 8 + TOP_OFFSET;
             graphics.text(this.font, comp, leftPos + 9, topPos + j*12 + TOP_OFFSET, -1);
             graphics.text(this.font, group == 0 ? "-" : String.valueOf(group), leftPos + 120, topPos + j*12 + TOP_OFFSET, -1);
             if(!holder.is(TEConstants.WHITELIST) && holder.is(TEConstants.BLACKLIST)) continue;
             graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     BUTTON,
                     32, 16,
                     (hovered ? BUTTON_W : 0),
@@ -93,19 +92,19 @@ public class TEScreen extends Screen {
 
 
         int k = (int)(((float)scrollOffs / Math.max(list.size() - 10, 1)) * 105);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, leftPos + 156, topPos + 18 + k, 12, 13);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SCROLLER, leftPos + 156, topPos + 18 + k, 12, 13);
 
-        if(mouseX >= leftPos + 112 && mouseX < leftPos + 134 && mouseY >= topPos + 17 && mouseY < topPos + 137) {
+        if(graphics.mouseX() >= leftPos + 112 && graphics.mouseX() < leftPos + 134 && graphics.mouseY() >= topPos + 17 && graphics.mouseY() < topPos + 137) {
             graphics.tooltip(
                     this.font,
                     TOOLTIP.stream()
                             .map(c -> ClientTooltipComponent.create(c.getVisualOrderText()))
                             .toList(),
-                    mouseX,
-                    mouseY,
+                    graphics.mouseX(),
+                    graphics.mouseY(),
                     DefaultTooltipPositioner.INSTANCE,
                     null,
-                    false
+                    0
             );
         }
 
@@ -176,7 +175,7 @@ public class TEScreen extends Screen {
             TEServices.PLATFORM.send2S(new ChangeGroupPacket(id, (int) Math.clamp(group + scrollY, 0, 9)));
             return true;
         }
-        scrollOffs = (int) Mth.clamp(scrollOffs-scrollY, 0, Math.max(0, list.size()-10));
+        scrollOffs = (int) Math.clamp(scrollOffs-scrollY, 0, Math.max(0, list.size()-10));
         return true;
     }
 

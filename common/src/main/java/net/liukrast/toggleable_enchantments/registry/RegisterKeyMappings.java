@@ -23,7 +23,7 @@ public class RegisterKeyMappings {
     public static final List<KeyMapping> GROUP_KEYS = IntStream.range(1, 10).mapToObj(i -> new KeyMapping(
             "key.toggleable_enchantments.group_" + i,
             InputConstants.Type.KEYBOARD,
-            320 + i,
+            29 + i,
             MAIN_CATEGORY
     )).collect(Collectors.toCollection(ArrayList::new));
 
